@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WATCHCOT RECRUITMENT TEST</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    background:#050816;
+    color:white;
+    overflow:hidden;
+    height:100vh;
+}
+
+canvas{
+    position:fixed;
+    inset:0;
+    z-index:-1;
+}
+
+.screen{
+    width:100%;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+}
+
+h1{
+    font-size:4rem;
+    text-shadow:0 0 20px #00ffff;
+}
+
+.subtitle{
+    margin-top:15px;
+    opacity:.8;
+}
+
+button{
+    margin-top:30px;
+    padding:15px 40px;
+    border:none;
+    border-radius:12px;
+    font-size:1.2rem;
+    cursor:pointer;
+    background:#00d9ff;
+    color:black;
+    font-weight:bold;
+    transition:.2s;
+}
+
+button:hover{
+    transform:scale(1.08);
+}
+
+.hidden{
+    display:none;
+}
+
+#countdown{
+    font-size:8rem;
+    text-shadow:0 0 30px cyan;
+}
+
+.topbar{
+    position:absolute;
+    top:20px;
+    width:100%;
+    display:flex;
+    justify-content:center;
+    gap:50px;
+    font-size:1.2rem;
+}
+
+.stat{
+    background:rgba(255,255,255,.08);
+    padding:10px 20px;
+    border-radius:12px;
+    backdrop-filter:blur(10px);
+}
+
+.keybox{
+    width:220px;
+    height:220px;
+    border:4px solid cyan;
+    border-radius:25px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:7rem;
+    font-weight:bold;
+    box-shadow:0 0 40px cyan;
+    margin-top:40px;
+}
+
+.correct{
+    animation:correct .3s;
+}
+
+@keyframes correct{
+    0%{transform:scale(1);}
+    50%{transform:scale(1.15);}
+    100%{transform:scale(1);}
+}
+
+.shake{
+    animation:shake .25s;
+}
+
+@keyframes shake{
+    0%{transform:translateX(0);}
+    25%{transform:translateX(-10px);}
+    50%{transform:translateX(10px);}
+    75%{transform:translateX(-10px);}
+    100%{transform:translateX(0);}
+}
+
+.combo{
+    margin-top:20px;
+    font-size:1.8rem;
+    color:#ffae00;
+}
+
+.levelup{
+    position:absolute;
+    font-size:4rem;
+    color:#00ff88;
+    animation:pop 1.2s forwards;
+}
+
+@keyframes pop{
+    from{
+        opacity:0;
+        transform:scale(.3);
+    }
+    to{
+        opacity:1;
+        transform:scale(1);
+    }
+}
+
+.install-box{
+    width:500px;
+    max-width:90%;
+}
+
+.progress{
+    width:100%;
+    height:30px;
+    border:2px solid cyan;
+    margin-top:20px;
+}
+
+.bar{
+    width:0%;
+    height:100%;
+    background:cyan;
+}
+
+.success{
+    font-size:3rem;
+    color:#00ff88;
+    text-shadow:0 0 20px #00ff88;
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<div id="start" class="screen">
+    <h1>WATCHCOT</h1>
+    <h2>RECRUITMENT TEST</h2>
+
+    <div class="subtitle">
+        <br>✓ 30 Correct Inputs Required
+        <br>✓ Fast Reactions Needed
+        <br>✓ Become A Certified Watchcot Bot
+    </div>
+
+    <button onclick="begin()">I AM READY</button>
+</div>
+
+<div id="count" class="screen hidden">
+    <div id="countdown">3</div>
+</div>
+
+<div id="game" class="screen hidden">
+    <div class="topbar">
+        <div class="stat">Score: <span id="score">0</span>/30</div>
+        <div class="stat">Combo: <span id="combo">0</span></div>
+        <div class="stat">Time: <span id="timer">0</span>s</div>
+    </div>
+
+    <div id="keybox" class="keybox">A</div>
+
+    <div class="combo">
+        Press the matching key
+    </div>
+</div>
+
+<div id="install" class="screen hidden">
+    <div class="success">RECRUITMENT PASSED</div>
+    <br>
+    <h2>Installing Watchcot Software...</h2>
+
+    <div class="install-box">
+        <div class="progress">
+            <div class="bar" id="bar"></div>
+        </div>
+    </div>
+
+    <h3 id="percent">0%</h3>
+</div>
+
+<div id="final" class="screen hidden">
+    <div class="success">WELCOME</div>
+
+    <h1>NOW YOU ARE A WATCHCOT BOT</h1>
+
+    <br>
+    <h2 id="botid"></h2>
+</div>
+
+<script>
+const chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
+
+let current="";
+let score=0;
+let combo=0;
+let startTime;
+let gameStarted=false;
+
+function randomChar(){
+    return chars[Math.floor(Math.random()*chars.length)];
+}
+
+function newKey(){
+    current=randomChar();
+    document.getElementById("keybox").textContent=current;
+}
+
+function begin(){
+    document.getElementById("start").classList.add("hidden");
+    document.getElementById("count").classList.remove("hidden");
+
+    let n=3;
+    const cd=document.getElementById("countdown");
+
+    const interval=setInterval(()=>{
+        n--;
+
+        if(n>0){
+            cd.textContent=n;
+        }else if(n===0){
+            cd.textContent="GO!";
+        }else{
+            clearInterval(interval);
+
+            document.getElementById("count").classList.add("hidden");
+            document.getElementById("game").classList.remove("hidden");
+
+            startGame();
+        }
+    },1000);
+}
+
+function startGame(){
+    gameStarted=true;
+    startTime=Date.now();
+
+    setInterval(()=>{
+        if(gameStarted){
+            document.getElementById("timer").textContent=
+            Math.floor((Date.now()-startTime)/1000);
+        }
+    },1000);
+
+    newKey();
+}
+
+document.addEventListener("keydown",e=>{
+    if(!gameStarted) return;
+
+    let key=e.key.toUpperCase();
+
+    if(key===current){
+
+        score++;
+        combo++;
+
+        document.getElementById("score").textContent=score;
+        document.getElementById("combo").textContent=combo;
+
+        const box=document.getElementById("keybox");
+        box.classList.add("correct");
+
+        setTimeout(()=>{
+            box.classList.remove("correct");
+        },300);
+
+        if(score%5===0){
+            let lv=document.createElement("div");
+            lv.className="levelup";
+            lv.textContent="LEVEL UP!";
+            document.body.appendChild(lv);
+
+            setTimeout(()=>lv.remove(),1200);
+        }
+
+        if(score>=30){
+            finish();
+            return;
+        }
+
+        newKey();
+
+    }else{
+
+        combo=0;
+        document.getElementById("combo").textContent=0;
+
+        document.body.classList.add("shake");
+
+        setTimeout(()=>{
+            document.body.classList.remove("shake");
+        },250);
+    }
+});
+
+function finish(){
+
+    gameStarted=false;
+
+    document.getElementById("game").classList.add("hidden");
+    document.getElementById("install").classList.remove("hidden");
+
+    let p=0;
+
+    let install=setInterval(()=>{
+
+        p+=2;
+
+        document.getElementById("bar").style.width=p+"%";
+        document.getElementById("percent").textContent=p+"%";
+
+        if(p>=100){
+            clearInterval(install);
+
+            setTimeout(()=>{
+                document.getElementById("install").classList.add("hidden");
+                document.getElementById("final").classList.remove("hidden");
+
+                document.getElementById("botid").textContent=
+                "Bot #"+Math.floor(Math.random()*99999);
+            },1000);
+        }
+
+    },60);
+}
+
+/* Particles */
+
+const canvas=document.getElementById("bg");
+const ctx=canvas.getContext("2d");
+
+function resize(){
+    canvas.width=innerWidth;
+    canvas.height=innerHeight;
+}
+resize();
+addEventListener("resize",resize);
+
+let particles=[];
+
+for(let i=0;i<120;i++){
+    particles.push({
+        x:Math.random()*innerWidth,
+        y:Math.random()*innerHeight,
+        r:Math.random()*2+1,
+        s:Math.random()*1+0.2
+    });
+}
+
+function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    particles.forEach(p=>{
+        p.y+=p.s;
+
+        if(p.y>innerHeight){
+            p.y=0;
+            p.x=Math.random()*innerWidth;
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+        ctx.fillStyle="rgba(0,255,255,.8)";
+        ctx.fill();
+    });
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+
+</body>
+</html>
